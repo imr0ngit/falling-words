@@ -289,7 +289,7 @@
     </div>
   </div>
 
-  <div class="hint" id="hint">Esc pause &nbsp;·&nbsp; M sound: <b id="soundState">off</b></div>
+  <div class="hint" id="hint">Esc pause</div>
 
   <!-- Title -->
   <div class="screen show" id="titleScreen">
@@ -297,7 +297,7 @@
       <h1 class="logo">FALLING<br>WORDS</h1>
       <p class="tag">Type the words before they hit the floor.</p>
       <p class="start">Press any key to start</p>
-      <p class="keys">Esc or P pause &nbsp;·&nbsp; M sound: <b id="titleSound">off</b></p>
+      <p class="keys">Esc pause</p>
     </div>
   </div>
 
@@ -305,8 +305,7 @@
   <div class="screen" id="pauseScreen">
     <div class="panel">
       <h2 class="pause-title">PAUSED</h2>
-      <p class="tag">Esc or P to resume</p>
-      <p class="keys">M sound: <b id="pauseSound">off</b></p>
+      <p class="tag">Esc to resume</p>
     </div>
   </div>
 
@@ -505,7 +504,6 @@
     spawnTimer: 0.6,
     shake: 0,
     flash: 0,
-    soundOn: false,
     lastWord: '',
     bestScore: 0,
     bestWpm: 0
@@ -538,9 +536,6 @@
     score: document.getElementById('scoreVal'),
     best: document.getElementById('bestVal'),
     comboTag: document.getElementById('comboTag'),
-    hintSound: document.getElementById('soundState'),
-    titleSound: document.getElementById('titleSound'),
-    pauseSound: document.getElementById('pauseSound'),
     title: document.getElementById('titleScreen'),
     pause: document.getElementById('pauseScreen'),
     over: document.getElementById('overScreen'),
@@ -553,7 +548,7 @@
   };
 
   /* =======================================================================
-     Audio — tiny WebAudio blips, sound off by default
+     Audio — tiny WebAudio blips, always on
      ======================================================================= */
   var audio = null;
 
@@ -568,7 +563,7 @@
   }
 
   function tone(freq, dur, type, vol, slideTo, delay) {
-    if (!S.soundOn || !audio) return;
+    if (!audio) return;
     var t0 = audio.currentTime + (delay || 0);
     var osc = audio.createOscillator();
     var gain = audio.createGain();
@@ -601,19 +596,6 @@
   function sfxOver() {
     tone(420, 0.25, 'sine', 0.07, 180);
     tone(240, 0.5, 'sine', 0.06, 90, 0.16);
-  }
-
-  function refreshSoundLabels() {
-    var label = S.soundOn ? 'on' : 'off';
-    if (el.hintSound) el.hintSound.textContent = label;
-    if (el.titleSound) el.titleSound.textContent = label;
-    if (el.pauseSound) el.pauseSound.textContent = label;
-  }
-
-  function toggleSound() {
-    S.soundOn = !S.soundOn;
-    if (S.soundOn) { ensureAudio(); tone(880, 0.08, 'sine', 0.05); }
-    refreshSoundLabels();
   }
 
   /* =======================================================================
@@ -880,15 +862,6 @@
     } else {
       sfxKey();
     }
-  }
-
-  /* true when any live word needs this letter next (used to keep "P" typable) */
-  function letterNeeded(ch) {
-    for (var i = 0; i < S.words.length; i++) {
-      var w = S.words[i];
-      if (w.typed < w.text.length && w.text.charAt(w.typed) === ch) return true;
-    }
-    return false;
   }
 
   /* =======================================================================
@@ -1360,11 +1333,6 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (NAMED_IGNORE[key]) return;
 
-    if (key === 'm' || key === 'M') {
-      toggleSound();
-      return;
-    }
-
     if (S.mode === MODE.TITLE) {
       if (key === 'Escape') return;
       startGame();
@@ -1380,15 +1348,12 @@
       if (key === 'Escape') { pauseGame(); return; }
       if (e.repeat) return;
       var lower = key.length === 1 ? key.toLowerCase() : key;
-      if (!isSingleLetter(lower)) return;
-      /* P pauses, unless a word is waiting for that letter right now */
-      if (lower === 'p' && !letterNeeded('p')) { pauseGame(); return; }
-      typedLetter(lower);
+      if (isSingleLetter(lower)) typedLetter(lower);
       return;
     }
 
     if (S.mode === MODE.PAUSE) {
-      if (key === 'Escape' || key === 'p' || key === 'P') resumeGame();
+      if (key === 'Escape') resumeGame();
     }
   });
 
@@ -1405,7 +1370,6 @@
      ======================================================================= */
   loadStore();
   resize();
-  refreshSoundLabels();
   updateHud();
   requestAnimationFrame(frame);
 })();
